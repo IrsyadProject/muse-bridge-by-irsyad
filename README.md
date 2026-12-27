@@ -2,7 +2,7 @@
 
 Asisten coding mandiri untuk VS Code yang menggunakan akun personal [Muse.ai](https://muse.ai/), melalui Chrome atau Edge. Dikembangkan oleh **Irsyad** · [irsyadproject.my.id](https://irsyadproject.my.id).
 
-Versi 0.4.1 · Standalone · MIT
+Versi 0.4.2 · Standalone · MIT
 
 Project independen ini bukan Muse Code dan tidak menggunakan Meta Model API. Tidak perlu memasang Muse-Chat-MCP, menjalankan server bridge, membuat API key, memasang Node.js terpisah, atau menjalankan `npm install` untuk menggunakan VSIX. Runtime ekstensi disediakan VS Code. Chrome, Edge, atau Chromium desktop harus sudah terpasang.
 
@@ -15,6 +15,13 @@ Project independen ini bukan Muse Code dan tidak menggunakan Meta Model API. Tid
 - **Manajemen koneksi:** deteksi browser otomatis, profil browser terpisah, dan sambung ulang sesi.
 - **Antarmuka ringkas:** sidebar mengikuti tema VS Code, indikator koneksi, format Markdown sederhana yang aman setelah streaming, blok kode, dan tombol Copy.
 - **Perintah terminal:** berjalan di shell sistem operasi dalam root workspace; hasil ditampilkan pada Output Channel Muse Bridge. Batas waktu 120 detik per perintah; tidak mendukung stdin interaktif.
+
+## Perbaikan v0.4.2
+
+- Deteksi akhir respons menggunakan kesiapan composer, indikator Stop aktif, dan periode stabil respons; mengabaikan atribut composer `aria-busy` yang tertinggal saat kontrol Send telah kembali.
+- Pemeriksaan koneksi setelah chat tidak lagi menahan penyelesaian permintaan.
+- Kolom input bisa digunakan untuk menyiapkan pesan berikutnya saat streaming, tetapi pengiriman tetap satu per satu.
+- Sinkronisasi status tombol saat sidebar dibuka kembali.
 
 ## Instalasi
 
@@ -30,7 +37,7 @@ Project independen ini bukan Muse Code dan tidak menggunakan Meta Model API. Tid
 1. Instal paket VSIX melalui menu **Extensions → … → Install from VSIX...** atau gunakan perintah:
 
    ```powershell
-   code --install-extension muse-bridge-by-irsyad-0.4.1.vsix
+   code --install-extension muse-bridge-by-irsyad-0.4.2.vsix
    ```
 
 2. Jika sebelumnya menggunakan ekstensi dengan ID `zerotech-local.zerotech-muse-bridge`, nonaktifkan atau hapus versi tersebut. Identitas ekstensi saat ini adalah `irsyadproject-my-id.muse-bridge-by-irsyad`. ID publisher tidak dapat mengandung titik; domain yang ditampilkan tetap irsyadproject.my.id. Identitas baru menyimpan profil dan pengaturan terpisah sehingga pengguna versi lama mungkin harus login kembali.

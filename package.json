@@ -2,7 +2,7 @@
   "name": "muse-bridge-by-irsyad",
   "displayName": "Muse Bridge By Irsyad",
   "description": "Asisten coding mandiri untuk Muse.ai melalui Chrome atau Edge, dengan streaming chat, agent otonom, perintah terminal berpersetujuan, dan autocomplete. Dikembangkan oleh Irsyad — https://irsyadproject.my.id.",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "publisher": "irsyadproject-my-id",
   "license": "MIT",
   "engines": {

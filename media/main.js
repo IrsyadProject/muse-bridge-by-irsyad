@@ -1,6 +1,6 @@
 (()=>{'use strict';const vscode=acquireVsCodeApi();const $=id=>document.getElementById(id);
 const messages=$('messages'),send=$('send'),prompt=$('prompt'),cancel=$('cancel'),mode=$('mode');
-let busy=false,connected=false,activePath='',copier=0,progress=null;const streams=new Map(),copyButtons=new Map();const emit=(type,data={})=>vscode.postMessage({type,...data});
+let busy=false,connected=false,activePath='',copier=0,progress=null,pendingPrompt=null;const streams=new Map(),copyButtons=new Map();const emit=(type,data={})=>vscode.postMessage({type,...data});
 const nearBottom=()=>messages.scrollHeight-messages.scrollTop-messages.clientHeight<100;
 function scroll(follow=true){if(follow)messages.scrollTop=messages.scrollHeight;}
 function button(label,click,cls){const b=document.createElement('button');b.textContent=label;if(cls)b.className=cls;b.addEventListener('click',click);return b;}
@@ -18,13 +18,13 @@ function message(role,text,stream=false){
 }
 function refresh(){
  send.disabled=busy||!connected||!prompt.value.trim();
- prompt.disabled=busy;mode.disabled=busy;$('active').disabled=busy||!activePath;$('attach').disabled=busy;$('autoEdits').disabled=busy;
+ prompt.disabled=false;mode.disabled=busy;$('active').disabled=busy||!activePath;$('attach').disabled=busy;$('autoEdits').disabled=busy;
  cancel.hidden=!busy;send.hidden=busy;$('work').textContent=busy?'Working…':'';
  $('start').hidden=connected;$('agentAccess').hidden=mode.value!=='agent';
  send.replaceChildren(document.createTextNode(mode.value==='agent'?'Run agent':'Send'),document.createTextNode(' ↑'));
  $('hint').textContent=mode.value==='agent'?'Run agent grants workspace read access for this task.':'Send shares your message and selected files with Muse.ai.';
 }
-function submit(){if(busy||!connected||!prompt.value.trim())return;busy=true;refresh();emit('send',{prompt:prompt.value,mode:mode.value,includeActive:$('active').checked,workspaceAccess:mode.value==='agent',autoEdits:mode.value==='agent'&&$('autoEdits').checked});}
+function submit(){if(busy||!connected||!prompt.value.trim())return;busy=true;pendingPrompt=prompt.value;refresh();emit('send',{prompt:pendingPrompt,mode:mode.value,includeActive:$('active').checked,workspaceAccess:mode.value==='agent',autoEdits:mode.value==='agent'&&$('autoEdits').checked});}
 send.onclick=submit;cancel.onclick=()=>emit('cancel');
 prompt.oninput=refresh;mode.onchange=()=>{$('autoEdits').checked=false;refresh();};prompt.onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();submit();}};
 for(const type of ['check','start','setup','stop','attach','website'])$(type).onclick=()=>{if(type==='setup'||type==='stop')$('settings').open=false;emit(type);};
@@ -34,9 +34,9 @@ window.addEventListener('message',({data:m})=>{switch(m.type){
  case 'status':connected=!!m.online;$('status').textContent=m.message;$('status').title=m.message;$('dot').className='dot '+(connected?'connected':'');refresh();break;
  case 'preferences':$('autocomplete').checked=!!m.autocomplete;break;
  case 'context':activePath=m.active||'';$('activeName').textContent=activePath?activePath.split('/').pop():'';$('activeName').title=activePath;if(!activePath)$('active').checked=false;$('files').replaceChildren();for(const file of m.files){const chip=document.createElement('div');chip.className='chip';chip.title=file;const label=document.createElement('span');label.textContent=file;const remove=button('×',()=>{if(!busy)emit('remove',{path:file});});remove.title='Remove '+file;chip.append(label,remove);$('files').append(chip);}refresh();break;
- case 'busy':busy=!!m.value;if(!busy){$('autoEdits').checked=false;progress=null;}refresh();break;
- case 'cancelled':busy=false;progress=null;refresh();break;
- case 'user':prompt.value='';message('user',m.text);break;
+ case 'busy':busy=!!m.value;if(!busy){$('autoEdits').checked=false;progress=null;pendingPrompt=null;}refresh();break;
+ case 'cancelled':busy=false;progress=null;pendingPrompt=null;refresh();break;
+ case 'user':if(prompt.value===pendingPrompt)prompt.value='';pendingPrompt=null;refresh();message('user',m.text);break;
  case 'assistant':message('assistant',m.text);break;
  case 'notice':message('notice',m.text);break;
  case 'streamStart':{const body=message('assistant','',true);body.classList.add('streaming');streams.set(m.id,{body,text:''});break;}

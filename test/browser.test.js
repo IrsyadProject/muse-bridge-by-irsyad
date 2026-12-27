@@ -62,3 +62,36 @@ test('prompt mismatch fails closed without Enter submission',async()=>{
  const {driver,commands}=mockDriver([state(),state({draft:'unexpected'})]);
  await assert.rejects(driver.chat({prompt:'request',timeout:3000}),/complete prompt/);assert.equal(commands.length,1);
 });
+const vm=require('node:vm');const {pageState,SELECTORS}=require('../muse-browser');
+function snapshot({rootBusy=true,activeStop=false,disabledStop=false,send=true,editorDisabled=false,assistantBusy=false,hiddenStop=false,finalActions=false}={}){
+ const element=(attrs={},extra={})=>({getAttribute:k=>attrs[k]??null,getBoundingClientRect:()=>({width:10,height:10}),checkVisibility:()=>true,closest:()=>null,querySelectorAll:()=>[],innerText:'',...extra});
+ const editor=element({}, {value:'',disabled:editorDisabled});
+ const root=element({'aria-busy':String(rootBusy)});
+ const stop=element({}, {disabled:disabledStop,checkVisibility:()=>!hiddenStop});
+ const result=element({'aria-busy':String(assistantBusy),'data-message-id':'reply'},{innerText:'Completed response',querySelectorAll:q=>q==='pre code'?[]:finalActions?[element()]:[]});
+ const map={[SELECTORS.editor]:[editor],[SELECTORS.root]:[root],[SELECTORS.stop]:activeStop||disabledStop||hiddenStop?[stop]:[],[SELECTORS.send]:send?[element({}, {disabled:true})]:[],[SELECTORS.assistant]:[result]};
+ return vm.runInNewContext('('+pageState.toString()+')(selectors)',{selectors:SELECTORS,location:{origin:'https://muse.ai'},document:{querySelectorAll:q=>map[q]||[]},getComputedStyle:()=>({visibility:'visible'})});
+}
+test('stale composer aria-busy does not prevent completion when send returns',()=>{
+ assert.equal(snapshot().busy,false);assert.equal(snapshot({disabledStop:true}).busy,false);
+ assert.equal(snapshot({hiddenStop:true}).busy,false);assert.equal(snapshot({send:false,finalActions:true}).busy,false);
+ assert.equal(snapshot({activeStop:true}).busy,true);
+ assert.equal(snapshot({assistantBusy:true}).busy,true);
+ assert.equal(snapshot({editorDisabled:true}).busy,true);
+ assert.equal(snapshot({send:false}).busy,true);
+});
+test('stream completion does not wait for stalled connection diagnostics', {timeout:7000},async()=>{
+ const done=state({userCount:2,assistantCount:2,lastId:'new',reply:'Complete'});
+ const {driver}=mockDriver([state(),state({draft:'hello'}),state({...done,busy:true}),done]);
+ driver.status=()=>new Promise(()=>{});
+ assert.equal(await driver.chat({prompt:'hello',timeout:5000}),'Complete');
+ assert.equal(driver.running,false);
+});
+test('brief idle during streaming does not finalize partial reply', {timeout:10000},async()=>{
+ const partial=state({userCount:2,assistantCount:2,lastId:'new',reply:'Partial'});
+ const done={...partial,reply:'Partial and final'};
+ const {driver}=mockDriver([state(),state({draft:'hello'}),{...partial,busy:true},partial,partial,partial,{...partial,busy:true},done]);
+ let output='';
+ assert.equal(await driver.chat({prompt:'hello',timeout:8000,onDelta:d=>output+=d}),done.reply);
+ assert.equal(output,done.reply);
+});

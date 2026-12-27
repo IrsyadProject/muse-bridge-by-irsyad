@@ -10,13 +10,17 @@ const SELECTORS={
   user:'[data-message-item][data-message-role="user"]',
   error:'[data-testid="assistant-response-error-notice"]',
   approval:'[data-hatch-composer-approval-stack]',
-  send:'[data-hatch-composer-root] button[aria-label="Send"], [data-hatch-composer-root] button[title="Send"]'
+  send:'[data-hatch-composer-root] button[aria-label="Send" i], [data-hatch-composer-root] button[title="Send" i], [data-hatch-composer-root] [data-testid="hatch-composer-send-button"], [data-hatch-composer-root] button[aria-label="Send message" i], [data-hatch-composer-root] button[title="Send message" i], [data-hatch-composer-root] button[type="submit"]'
 };
 const MUSE_URL='https://muse.ai/';
 function wait(ms,signal){abortCheck(signal);return new Promise((resolve,reject)=>{const done=()=>{signal?.removeEventListener('abort',abort);resolve();};const t=setTimeout(done,ms);const abort=()=>{clearTimeout(t);signal?.removeEventListener('abort',abort);reject(signal.reason||Error('Cancelled.'));};signal?.addEventListener('abort',abort,{once:true});});}
 function pageState(s){
-  const visible=e=>!!(e&&e.getBoundingClientRect().width&&e.getBoundingClientRect().height&&getComputedStyle(e).visibility!=='hidden');
+  const visible=e=>!!(e&&e.getBoundingClientRect().width&&e.getBoundingClientRect().height&&getComputedStyle(e).visibility!=='hidden'&&(!e.checkVisibility||e.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})));
   const pick=q=>Array.from(document.querySelectorAll(q)).find(visible);
+  const enabled=e=>!!e&&!e.disabled&&e.getAttribute('aria-disabled')!=='true'&&!e.closest('[inert]');
+  const editable=e=>enabled(e)&&!e.readOnly&&e.getAttribute('contenteditable')!=='false';
+  const stops=Array.from(document.querySelectorAll(s.stop)).filter(visible);
+  const stop=stops.find(enabled)||stops[0],send=pick(s.send);
   const editor=pick(s.editor),root=pick(s.root),assist=Array.from(document.querySelectorAll(s.assistant)),users=Array.from(document.querySelectorAll(s.user));
   const last=assist.at(-1),user=users.at(-1);
   const text=e=>e?.innerText||'';
@@ -26,11 +30,20 @@ function pageState(s){
   const code=last?.querySelectorAll('pre code');
   const json=code?.length===1?code[0].textContent.trim():'';
   const approval=pick(s.approval);
-  return {origin:location.origin,editor:!!editor,draft:editor?String(editor.value??editor.innerText??'').trim():'',busy:!!pick(s.stop)||root?.getAttribute('aria-busy')==='true',stop:!!pick(s.stop),approval:!!(approval&&approval.innerText.trim()),error:text(pick(s.error)).trim(),assistantCount:assist.length,userCount:users.length,lastId:id(last),lastUserId:id(user),reply:reply.slice(0,250001),json:json.slice(0,250001)};
+  const draft=editor?String(editor.value??editor.innerText??'').trim():'';
+  // aria-busy on the composer can remain true after the visible send control returns.
+  // An active stop or explicitly busy assistant still takes precedence.
+  const explicitComplete=['complete','completed','finished','done'].includes((last?.getAttribute('data-message-status')||last?.getAttribute('data-status')||'').toLowerCase());
+  const responseActions=last&&Array.from(last.querySelectorAll('button[aria-label="Copy response" i], button[title="Copy response" i], button[aria-label="Regenerate response" i], button[title="Regenerate response" i]')).some(e=>visible(e)&&enabled(e));
+  const composerReady=editable(editor)&&!!(send||responseActions||explicitComplete)&&!enabled(stop);
+  const assistantBusy=last?.getAttribute('aria-busy')==='true';
+  const rootBusy=root?.getAttribute('aria-busy')==='true';
+  const busy=enabled(stop)||assistantBusy||(!!stop&&!composerReady)||(rootBusy&&!composerReady);
+  return {origin:location.origin,editor:!!editor,composerReady,draft,busy,stop:!!stop,approval:!!(approval&&approval.innerText.trim()),error:text(pick(s.error)).trim(),assistantCount:assist.length,userCount:users.length,lastId:id(last),lastUserId:id(user),reply:reply.slice(0,250001),json:json.slice(0,250001)};
 }
 class MuseBrowser{
   constructor({profile,browserPath,onState=()=>{},url=MUSE_URL,launch=PipeBrowser.launch,extraArgs=[]}){
-    this.profile=profile;this.browserPath=browserPath;this.onState=onState;this.url=url;this.origin=new URL(url).origin;this.launchBrowser=launch;this.extraArgs=extraArgs;this.browser=null;this.target=null;this.session=null;this.starting=null;this.running=false;this.uncertain=false;
+    this.profile=profile;this.browserPath=browserPath;this.onState=onState;this.url=url;this.origin=new URL(url).origin;this.launchBrowser=launch;this.extraArgs=extraArgs;this.browser=null;this.target=null;this.session=null;this.starting=null;this.running=false;this.uncertain=false;this.requestVersion=0;
   }
   async open(){
     if(this.browser&&!this.browser.closed&&this.session)return;
@@ -76,7 +89,7 @@ class MuseBrowser{
     if(this.running)throw Error('A Muse request is already running.');
     if(!this.browser||this.browser.closed||!this.session)throw Error('Click Login Muse.ai first.');
     if(typeof prompt!=='string'||!prompt.trim()||prompt.length>220000)throw Error('Prompt empty or too large.');
-    this.running=true;let sent=false,inserted=false;const timer=AbortSignal.timeout(timeout),combined=signal?AbortSignal.any([signal,timer]):timer;
+    this.running=true;const requestVersion=++this.requestVersion;let sent=false,inserted=false;const timer=AbortSignal.timeout(timeout),combined=signal?AbortSignal.any([signal,timer]):timer;
     try{
       abortCheck(combined);
       const before=await this.eval(pageState,[SELECTORS],combined);
@@ -93,7 +106,7 @@ class MuseBrowser{
       if(!written.draft||norm(written.draft)!==norm(prompt))throw Error('Muse composer did not retain the complete prompt. Review or clear the browser draft.');
       await this.command('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,nativeVirtualKeyCode:13},combined);
       await this.command('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,nativeVirtualKeyCode:13},combined);
-      sent=true;let seenBusy=false,last='',stable=Date.now(),emitted='',ack=false;
+      sent=true;let seenBusy=false,last='',stable=Date.now(),idleSince=null,emitted='',ack=false;
       const started=Date.now();
       while(true){
         abortCheck(combined);
@@ -101,9 +114,12 @@ class MuseBrowser{
         if(now.approval)throw Error('Muse requests an in-browser approval. Review it manually; no automatic approval was given.');
         if(now.error&&now.error!==before.error)throw Error('Muse displayed an error: '+now.error.slice(0,300));
         seenBusy ||= now.busy;
-        ack ||= now.busy||now.userCount>before.userCount||!!(now.lastUserId&&now.lastUserId!==before.lastUserId)||(!now.draft&&inserted);
+        const newUser=now.userCount>before.userCount||!!(now.lastUserId&&now.lastUserId!==before.lastUserId);
+        ack ||= now.busy||newUser||(!now.draft&&inserted);
+        if(now.busy||now.draft)idleSince=null;
+        else if(idleSince===null)idleSince=Date.now();
         if(!ack&&Date.now()-started>5000)throw Error('Muse did not confirm sending the prompt. Check its browser; no retry was sent.');
-        const fresh=ack&&(now.assistantCount>before.assistantCount||!!(now.lastId&&now.lastId!==before.lastId)||(seenBusy&&now.reply!==before.reply));
+        const fresh=ack&&(now.assistantCount>before.assistantCount||!!(now.lastId&&now.lastId!==before.lastId)||((seenBusy||newUser)&&now.reply!==before.reply));
         if(fresh){
           const reply=expectJSON&&now.json?now.json:now.reply;
           if(reply.length>250000)throw Error('Muse reply exceeded the safe size limit.');
@@ -113,17 +129,27 @@ class MuseBrowser{
             else onReplace?.(last);
             emitted=last;
           }
-          // Stop button disappearing plus quiet tail. Never reuse the previous assistant text.
-          if(last&&!now.busy&&!now.draft&&Date.now()-stable>=(seenBusy?1600:3000))return last;
+          // Require both a quiet reply AND a sustained idle composer; a brief
+          // disappearance of Stop between tool calls/chunks cannot end the request.
+          const quietMs=seenBusy?1600:3000;
+          if(last&&idleSince!==null&&Date.now()-idleSince>=quietMs&&Date.now()-stable>=quietMs)return last;
         }
         await wait(300,combined);
       }
     }catch(e){if(sent||inserted)this.uncertain=true;throw e;}
-    finally{this.running=false;this.onState(await this.status());}
+    finally{
+      this.running=false;
+      // Connection diagnostics are best-effort. Do not delay the completed chat
+      // (or its UI unlock) while CDP is waiting for a status request.
+      if(this.uncertain)try{this.onState({online:false,message:'Previous request interrupted · check Muse.ai'});}catch{}
+      void Promise.resolve().then(()=>this.status()).then(s=>{
+        if(!this.running&&requestVersion===this.requestVersion)this.onState(s);
+      }).catch(()=>{});
+    }
   }
   async close(){
     if(this.starting)try{await this.starting;}catch{}
-    const b=this.browser;this.browser=null;this.target=null;this.session=null;this.uncertain=false;
+    ++this.requestVersion;const b=this.browser;this.browser=null;this.target=null;this.session=null;this.uncertain=false;
     if(b)await b.close();this.onState({online:false,message:'Disconnected · login is saved in your dedicated browser profile'});
   }
 }
