@@ -2,7 +2,9 @@
 
 Asisten coding mandiri untuk VS Code yang menggunakan akun personal [Muse.ai](https://muse.ai/), melalui Chrome atau Edge. Dikembangkan oleh **Irsyad** · [irsyadproject.my.id](https://irsyadproject.my.id).
 
-Versi 0.4.3 · Standalone · MIT
+**Versi source: 0.4.5** · Standalone · MIT
+
+[Unduh VSIX yang telah dipublikasikan](https://github.com/IrsyadProject/muse-bridge-by-irsyad/releases/latest) · [Riwayat perubahan](CHANGELOG.md) · [Laporkan masalah](https://github.com/IrsyadProject/muse-bridge-by-irsyad/issues)
 
 Project independen ini bukan Muse Code dan tidak menggunakan Meta Model API. Tidak perlu memasang Muse-Chat-MCP, menjalankan server bridge, membuat API key, memasang Node.js terpisah, atau menjalankan `npm install` untuk menggunakan VSIX. Runtime ekstensi disediakan VS Code. Chrome, Edge, atau Chromium desktop harus sudah terpasang.
 
@@ -13,25 +15,22 @@ Project independen ini bukan Muse Code dan tidak menggunakan Meta Model API. Tid
 - **Agent:** bekerja secara iteratif dengan tool pencarian, pembacaan, pembuatan, dan pengeditan file, serta eksekusi perintah terminal dengan persetujuan. Batas default 12 langkah per tugas (dapat diatur 1–40). Menggunakan protokol tindakan JSON, bukan function calling API native.
 - **Autocomplete:** saran kode inline yang dapat diaktifkan dari menu pengaturan; tekan Tab untuk menerima saran.
 - **Manajemen koneksi:** deteksi browser otomatis, profil browser terpisah, dan sambung ulang sesi.
-- **Antarmuka ringkas:** sidebar mengikuti tema VS Code, indikator koneksi, format Markdown sederhana yang aman setelah streaming, blok kode, dan tombol Copy.
+- **Antarmuka ringkas:** sidebar mengikuti tema VS Code, indikator koneksi, format Markdown yang aman selama dan setelah streaming, heading, daftar, tabel, tautan, kutipan, blok kode berwarna, dan tombol Copy.
 - **Perintah terminal:** berjalan di shell sistem operasi dalam root workspace; hasil ditampilkan pada Output Channel Muse Bridge. Batas waktu 120 detik per perintah; tidak mendukung stdin interaktif.
 
-## Perbaikan v0.4.3
+## Apa yang baru di v0.4.5
 
-- Konteks **Active file** dan lampiran dalam mode Ask dan Plan dikirim sebagai Markdown code block terpisah per file, dengan path relatif dan penanda bahasa otomatis.
-- Isi file awal dan hasil tool baca file pada Agent juga menggunakan Markdown code block; metadata tool, daftar aksi, hasil non-file, serta respons aksi tetap JSON.
-- Autocomplete menggunakan blok kode untuk prefix dan suffix.
-- Isi sumber tidak di-escape sebagai string JSON. Pagar Markdown menyesuaikan panjang karakter backtick/tilde di dalam file untuk mencegah blok kode tertutup terlalu awal.
-- Konteks tetap diperlakukan sebagai data tidak tepercaya, dan batas permintaan tetap diterapkan. Tidak ada perubahan pada cakupan akses workspace, persetujuan terminal, maupun izin edit.
+- Deteksi bahasa otomatis untuk blok kode yang dikirim Muse dengan label generik seperti `text`.
+- Pewarnaan kode PHP pada template HTML dan ekspresi PHP di dalam JavaScript, dengan label bahasa yang lebih tepat.
+- Warna token untuk fungsi, variabel, string, atribut, operator, komentar, serta delimiter PHP, dengan palet terang dan gelap.
+- Semua peningkatan Markdown dan streaming pada v0.4.4 tetap dipertahankan.
 
-## Perbaikan v0.4.2
-
-- Deteksi akhir respons menggunakan kesiapan composer, indikator Stop aktif, dan periode stabil respons; mengabaikan atribut composer `aria-busy` yang tertinggal saat kontrol Send telah kembali.
-- Pemeriksaan koneksi setelah chat tidak lagi menahan penyelesaian permintaan.
-- Kolom input bisa digunakan untuk menyiapkan pesan berikutnya saat streaming, tetapi pengiriman tetap satu per satu.
-- Sinkronisasi status tombol saat sidebar dibuka kembali.
+Lihat riwayat perubahan lengkap di [CHANGELOG.md](CHANGELOG.md).
 
 ## Instalasi
+
+Unduh file `.vsix` dari bagian **Assets** pada [GitHub Releases](https://github.com/IrsyadProject/muse-bridge-by-irsyad/releases). Versi source pada branch `main` dapat lebih baru daripada release yang tersedia. Jika v0.4.5 belum dipublikasikan, gunakan paket v0.4.5 yang disediakan pengembang atau bangun dari source.
+
 
 ### Prasyarat
 
@@ -45,7 +44,7 @@ Project independen ini bukan Muse Code dan tidak menggunakan Meta Model API. Tid
 1. Instal paket VSIX melalui menu **Extensions → … → Install from VSIX...** atau gunakan perintah:
 
    ```powershell
-   code --install-extension muse-bridge-by-irsyad-0.4.3.vsix
+   code --install-extension muse-bridge-by-irsyad-0.4.5.vsix
    ```
 
 2. Jika sebelumnya menggunakan ekstensi dengan ID `zerotech-local.zerotech-muse-bridge`, nonaktifkan atau hapus versi tersebut. Identitas ekstensi saat ini adalah `irsyadproject-my-id.muse-bridge-by-irsyad`. ID publisher tidak dapat mengandung titik; domain yang ditampilkan tetap irsyadproject.my.id. Identitas baru menyimpan profil dan pengaturan terpisah sehingga pengguna versi lama mungkin harus login kembali.
@@ -56,6 +55,21 @@ Project independen ini bukan Muse Code dan tidak menggunakan Meta Model API. Tid
 7. Jangan tutup browser yang dikelola ekstensi selama menggunakan Muse. Untuk memutus koneksi, pilih **Disconnect session** di pengaturan. Profil browser tersimpan sehingga sesi login dapat digunakan kembali selama masih berlaku.
 
 Jika Chrome atau Edge tidak terdeteksi, pilih **Choose browser** dan arahkan ke executable browser terpasang. Profil browser khusus berbeda dari profil browser biasa; jangan pernah memberikan password, cookie, atau token kepada ekstensi. Untuk logout, gunakan pengaturan akun di situs resmi Muse.ai.
+
+## Penggunaan singkat
+
+| Mode | Kegunaan |
+| --- | --- |
+| Ask | Tanya kode atau minta penjelasan. |
+| Plan | Susun rencana implementasi tanpa perubahan file langsung. |
+| Agent | Jalankan langkah iteratif, baca file yang memenuhi syarat, ajukan perubahan, dan minta izin menjalankan terminal. |
+| Inline autocomplete | Saran potongan kode saat mengetik; aktifkan melalui pengaturan. |
+
+Centang **Active file** atau gunakan tombol lampiran untuk memberikan konteks file. Ask dan Plan mengirim konteks file menggunakan Markdown code block dengan path relatif. Agent tetap menggunakan JSON untuk aksi dan hasil tool terstruktur, sedangkan isi file ditampilkan sebagai Markdown. Respons chat dirender selama streaming. Tombol **Copy** menyalin kode asli dan **Copy response** menyalin respons Markdown.
+
+### Jika blok kode belum berwarna
+
+Ekstensi mencoba membaca label bahasa dari DOM/toolbar Muse, kemudian mendeteksi bahasa berdasarkan isi kode jika labelnya generik. PHP, HTML, JavaScript, TypeScript, Python, SQL, JSON, dan beberapa bahasa lain memiliki dukungan pewarnaan leksikal. Deteksi ini bersifat heuristik; kode ambigu atau teks biasa dapat tetap polos. Gunakan prompt seperti “Tampilkan contoh kode dalam Markdown code fence dengan label php” jika perlu.
 
 ## Penggunaan dan persetujuan
 
@@ -101,7 +115,7 @@ Node.js diperlukan untuk pengembangan dan pengujian, bukan untuk instalasi VSIX 
 npm test
 ```
 
-Pengujian mencakup framing CDP, respons DOM yang disimulasikan, proteksi draft, persetujuan, pencocokan prompt, siklus agent, validasi path, tampilan Markdown sederhana, kebijakan pengiriman tanpa dialog, dan eksekusi shell yang aman untuk pengujian.
+Pengujian mencakup framing CDP, respons DOM yang disimulasikan, proteksi draft, persetujuan, pencocokan prompt, siklus agent, validasi path, tampilan Markdown saat streaming, deteksi bahasa dan token warna, pemulihan label bahasa dari DOM, kebijakan pengiriman tanpa dialog, dan eksekusi shell yang aman untuk pengujian. Pada v0.4.5, **44 tes lulus, 0 gagal, 1 dilewati** (fixture Chromium opsional).
 
 Untuk mencoba fixture browser lokal dengan Chromium yang benar-benar terpasang:
 

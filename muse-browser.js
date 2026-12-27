@@ -26,6 +26,99 @@ function pageState(s){
   const text=e=>e?.innerText||'';
   const id=e=>e?.getAttribute('data-message-id')||e?.getAttribute('data-id')||e?.id||'';
   let reply=text(last).trim();
+  // Recover visible semantic formatting instead of flattening rich replies to innerText.
+  // This executes on the Muse origin only; no HTML is passed through to the webview.
+  function markdownFrom(root){
+    if(!root?.childNodes)return text(root).trim();
+    const blockTags=new Set(['P','DIV','SECTION','ARTICLE','MAIN','H1','H2','H3','H4','H5','H6','UL','OL','LI','PRE','BLOCKQUOTE','TABLE','HR']);
+    const semantic=root.querySelectorAll?.('p,h1,h2,h3,h4,h5,h6,strong,b,em,i,del,s,code,pre,ul,ol,blockquote,table,a,hr,br')||[];
+    if(!semantic.length)return text(root).trim();
+    const tag=n=>String(n?.tagName||'').toUpperCase();
+    const attr=(n,k)=>n?.getAttribute?.(k)||'';
+    const children=n=>Array.from(n?.childNodes||[]);
+    const ignore=n=>{
+      if(n.nodeType!==1)return false;
+      if(['BUTTON','SVG','IMG','INPUT','TEXTAREA','SELECT','SCRIPT','STYLE','NOSCRIPT','TEMPLATE'].includes(tag(n)))return true;
+      if(attr(n,'role')==='button'||attr(n,'role')==='toolbar'||attr(n,'aria-hidden')==='true'||n.hidden)return true;
+      if(/(?:code[-_ ]?(?:header|toolbar|actions)|(?:header|toolbar)[-_ ]?code)/i.test(attr(n,'class')+' '+attr(n,'data-testid'))&&n.parentElement?.querySelector?.('pre'))return true;
+      const style=getComputedStyle(n);return style.display==='none'||style.visibility==='hidden'||style.opacity==='0';
+    };
+    const esc=t=>String(t).replace(/\\/g,'\\\\').replace(/([*`_~\[\]])/g,'\\$1');
+    const fenceFor=(body,char='`')=>char.repeat((body.match(char==='`'?/`+/g:/~+/g)||[]).reduce((max,x)=>Math.max(max,x.length+1),3));
+    const codeSpan=t=>{const fence='`'.repeat((String(t).match(/`+/g)||[]).reduce((max,x)=>Math.max(max,x.length+1),1));return fence+(t.startsWith('`')||t.endsWith('`')?' '+t+' ':t)+fence;};
+    function language(n,code){
+      const valid=lang=>typeof lang==='string'&&/^[\w.+#-]{1,32}$/.test(lang)&&!/^(?:text|plain|plaintext|none|auto)$/i.test(lang);
+      for(const e of [code,n,n.parentElement,n.parentElement?.parentElement]){
+        const lang=attr(e,'data-language')||attr(e,'data-lang')||attr(e,'data-highlight-language')||(/(?:^|\s)(?:language|lang)-([\w.+#-]+)(?:\s|$)/i.exec(attr(e,'class'))||[])[1];
+        if(valid(lang))return lang;
+      }
+      // Muse may expose the language only in its code toolbar, not on <pre>.
+      // Read recognized labels from the nearest preceding sibling, excluding buttons.
+      const known=/^(?:php|phtml|html|xml|css|scss|javascript|js|jsx|typescript|ts|tsx|python|py|json|jsonc|sql|bash|sh|shell|powershell|ps1|java|c|cpp|c\+\+|csharp|c#|rust|go|ruby|yaml|yml|toml|ini|dockerfile|markdown|md)$/i;
+      const label=node=>{if(!node)return '';if(node.nodeType===3)return node.nodeValue||'';if(node.nodeType!==1||['BUTTON','SVG','IMG'].includes(tag(node))||attr(node,'role')==='button'||attr(node,'aria-hidden')==='true')return '';return children(node).map(label).join('');};
+      for(const block of [n,n.parentElement]){
+        const sibling=block?.previousElementSibling;
+        if(!sibling||sibling.querySelector?.('pre'))continue;
+        const visibleLabel=label(sibling).trim();
+        if(known.test(visibleLabel))return visibleLabel;
+      }
+      return 'text';
+    }
+    function pre(n){
+      const code=n.querySelector?.('code')||n;
+      const body=String(code.textContent??'');
+      const fence=fenceFor(body);
+      return fence+language(n,code)+'\n'+body+(body.endsWith('\n')?'':'\n')+fence;
+    }
+    function group(n,depth){
+      let out='',previousBlock=false;
+      for(const c of children(n)){
+        if(ignore(c))continue;
+        const value=render(c,depth+1);
+        if(!value)continue;
+        const block=blockTags.has(tag(c));
+        if(block||previousBlock){if(out.trim())out=out.trimEnd()+'\n\n';else out='';}
+        out+=value;previousBlock=block;
+      }
+      return out;
+    }
+    function render(n,depth=0){
+      if(!n||depth>90||ignore(n))return '';
+      if(n.nodeType===3)return esc(n.nodeValue||'');
+      if(n.nodeType!==1)return '';
+      const t=tag(n);
+      if(t==='BR')return '\n';
+      if(t==='HR')return '---';
+      if(t==='PRE')return pre(n);
+      if(t==='CODE')return codeSpan(String(n.textContent||''));
+      if(t==='UL'||t==='OL'){
+        let i=Number(attr(n,'start'))||1;
+        return children(n).filter(c=>tag(c)==='LI'&&!ignore(c)).map(c=>{
+          let item=group(c,depth+1).trim();
+          const marker=t==='OL'?(i++)+'. ':'- ';
+          return marker+item.replace(/\n/g,'\n'+' '.repeat(marker.length));
+        }).join('\n');
+      }
+      if(t==='TABLE'){
+        const rows=Array.from(n.querySelectorAll?.('tr')||[]).filter(r=>!ignore(r)).map(r=>Array.from(r.children||[]).filter(c=>['TD','TH'].includes(tag(c))).map(c=>group(c,depth+1).trim().replace(/\n/g,' ').replace(/\|/g,'\\|')));
+        if(rows.length&&rows[0].length){const row=r=>'| '+r.join(' | ')+' |';return [row(rows[0]),row(rows[0].map(()=>'---')),...rows.slice(1).map(row)].join('\n');}
+      }
+      const value=group(n,depth);
+      if(/^H[1-6]$/.test(t))return '#'.repeat(Number(t[1]))+' '+value.trim();
+      if(t==='BLOCKQUOTE')return value.trim().split('\n').map(l=>'> '+l).join('\n');
+      if(t==='STRONG'||t==='B')return value.trim()?'**'+value.trim()+'**':'';
+      if(t==='EM'||t==='I')return value.trim()?'*'+value.trim()+'*':'';
+      if(t==='DEL'||t==='S')return value.trim()?'~~'+value.trim()+'~~':'';
+      if(t==='A'){
+        const href=attr(n,'href');
+        // Non-HTTP links are intentionally returned as text, never executable markup.
+        return /^https?:\/\/[^\s()<>]+$/i.test(href)?'['+value+']('+href+')':value;
+      }
+      return value;
+    }
+    return group(root,0).trim();
+  }
+  const markdown=markdownFrom(last);
   // If a single JSON code block is rendered, preserve the literal JSON rather than toolbar text.
   const code=last?.querySelectorAll('pre code');
   const json=code?.length===1?code[0].textContent.trim():'';
@@ -39,7 +132,7 @@ function pageState(s){
   const assistantBusy=last?.getAttribute('aria-busy')==='true';
   const rootBusy=root?.getAttribute('aria-busy')==='true';
   const busy=enabled(stop)||assistantBusy||(!!stop&&!composerReady)||(rootBusy&&!composerReady);
-  return {origin:location.origin,editor:!!editor,composerReady,draft,busy,stop:!!stop,approval:!!(approval&&approval.innerText.trim()),error:text(pick(s.error)).trim(),assistantCount:assist.length,userCount:users.length,lastId:id(last),lastUserId:id(user),reply:reply.slice(0,250001),json:json.slice(0,250001)};
+  return {origin:location.origin,editor:!!editor,composerReady,draft,busy,stop:!!stop,approval:!!(approval&&approval.innerText.trim()),error:text(pick(s.error)).trim(),assistantCount:assist.length,userCount:users.length,lastId:id(last),lastUserId:id(user),reply:reply.slice(0,250001),markdown:markdown.slice(0,250001),json:json.slice(0,250001)};
 }
 class MuseBrowser{
   constructor({profile,browserPath,onState=()=>{},url=MUSE_URL,launch=PipeBrowser.launch,extraArgs=[]}){
@@ -85,7 +178,7 @@ class MuseBrowser{
     return this.status();
   }
   async command(method,params,signal){abortCheck(signal);return this.browser.call(method,params,this.session,signal);}
-  async chat({prompt,signal,timeout=300000,onDelta,onReplace,expectJSON=false}){
+  async chat({prompt,signal,timeout=300000,onDelta,onReplace,expectJSON=false,richText=false}){
     if(this.running)throw Error('A Muse request is already running.');
     if(!this.browser||this.browser.closed||!this.session)throw Error('Click Login Muse.ai first.');
     if(typeof prompt!=='string'||!prompt.trim()||prompt.length>220000)throw Error('Prompt empty or too large.');
@@ -121,7 +214,7 @@ class MuseBrowser{
         if(!ack&&Date.now()-started>5000)throw Error('Muse did not confirm sending the prompt. Check its browser; no retry was sent.');
         const fresh=ack&&(now.assistantCount>before.assistantCount||!!(now.lastId&&now.lastId!==before.lastId)||((seenBusy||newUser)&&now.reply!==before.reply));
         if(fresh){
-          const reply=expectJSON&&now.json?now.json:now.reply;
+          const reply=expectJSON&&now.json?now.json:richText?(now.markdown??now.reply):now.reply;
           if(reply.length>250000)throw Error('Muse reply exceeded the safe size limit.');
           if(reply!==last){last=reply;stable=Date.now();}
           if(last&&last!==emitted){

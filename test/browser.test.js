@@ -95,3 +95,10 @@ test('brief idle during streaming does not finalize partial reply', {timeout:100
  assert.equal(await driver.chat({prompt:'hello',timeout:8000,onDelta:d=>output+=d}),done.reply);
  assert.equal(output,done.reply);
 });
+test('rich chat streams Markdown while JSON mode retains literal action', {timeout:10000},async()=>{
+ const done=state({userCount:2,assistantCount:2,lastId:'new',reply:'Copy Plain',markdown:'**Plain**',json:'{"action":"finish","summary":"done"}'});
+ const rich=mockDriver([state(),state({draft:'hello'}),{...done,busy:true},done]).driver;
+ let streamed='';assert.equal(await rich.chat({prompt:'hello',richText:true,timeout:5000,onDelta:d=>streamed+=d}),'**Plain**');assert.equal(streamed,'**Plain**');
+ const json=mockDriver([state(),state({draft:'hello'}),{...done,busy:true},done]).driver;
+ assert.equal(await json.chat({prompt:'hello',expectJSON:true,richText:true,timeout:5000}),done.json);
+});

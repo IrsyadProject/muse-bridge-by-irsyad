@@ -89,7 +89,7 @@ async function previewDiff(file,beforeText,afterText){
   while(preview.size>60)preview.delete(preview.keys().next().value);
   await vscode.commands.executeCommand('vscode.diff',before,after,'Muse: '+file+' (proposed)');
 }
-const request=(prompt,signal,onDelta,onReplace,expectJSON=false)=>{if(!browser)throw Error('Click Login Muse.ai first.');return browser.chat({prompt,signal,timeout:conf().get('timeoutSeconds')*1000,onDelta,onReplace,expectJSON});};
+const request=(prompt,signal,onDelta,onReplace,expectJSON=false,richText=false)=>{if(!browser)throw Error('Click Login Muse.ai first.');return browser.chat({prompt,signal,timeout:conf().get('timeoutSeconds')*1000,onDelta,onReplace,expectJSON,richText});};
 async function send(m){
   if(busy){post('busy',{value:true});return;}
   if(!browser){post('notice',{text:'Click Login Muse.ai and sign in first.'});post('cancelled');return;}
@@ -114,7 +114,7 @@ async function send(m){
     }else{
       const prompt=buildChatPrompt(m.mode,m.prompt,files);
       const id=crypto.randomUUID();post('streamStart',{id});
-      try{await request(prompt,signal,delta=>post('streamDelta',{id,delta}),text=>post('streamReplace',{id,text}));post('streamEnd',{id});}catch(e){post('streamEnd',{id,failed:true});throw e;}
+      try{await request(prompt,signal,delta=>post('streamDelta',{id,delta}),text=>post('streamReplace',{id,text}),false,true);post('streamEnd',{id});}catch(e){post('streamEnd',{id,failed:true});throw e;}
     }
   }catch(e){post('notice',{text:signal.aborted?'Request cancelled. The remote Muse browser may still be working.':err(e)});}
   finally{busy=false;controller=undefined;post('busy',{value:false});}
@@ -170,7 +170,7 @@ class Provider{
   <div id="hint" class="hint">Send shares your message and selected files with Muse.ai.</div>
 </section><script nonce="${nonce}" src="${format}"></script><script nonce="${nonce}" src="${js}"></script></body></html>`;
     w.onDidReceiveMessage(async m=>{try{switch(m.type){
-      case 'website':await vscode.env.openExternal(vscode.Uri.parse('https://irsyadproject.my.id'));break;case 'ready':state();post('busy',{value:busy});if(extensionContext.globalState.get('museReconnect')&&!browser){try{await startBridge(true);}catch(e){post('notice',{text:err(e)});await health();}}else await health();break;case 'check':await health();break;case 'attach':await addFiles();break;case 'remove':refs.delete(m.path);state();break;case 'setup':await configure();break;case 'start':await startBridge();break;case 'stop':await stopBridge();break;case 'send':await send(m);break;case 'cancel':controller?.abort();break;case 'autocomplete':await setAutocomplete(m.enabled);break;case 'copy':if(typeof m.text==='string'&&m.text.length<=250000){await vscode.env.clipboard.writeText(m.text);post('copied',{id:m.id});}break;
+      case 'website':await vscode.env.openExternal(vscode.Uri.parse('https://irsyadproject.my.id'));break;case 'ready':state();post('busy',{value:busy});if(extensionContext.globalState.get('museReconnect')&&!browser){try{await startBridge(true);}catch(e){post('notice',{text:err(e)});await health();}}else await health();break;case 'check':await health();break;case 'attach':await addFiles();break;case 'remove':refs.delete(m.path);state();break;case 'setup':await configure();break;case 'start':await startBridge();break;case 'stop':await stopBridge();break;case 'send':await send(m);break;case 'cancel':controller?.abort();break;case 'autocomplete':await setAutocomplete(m.enabled);break;case 'openLink':{if(typeof m.url==='string'&&m.url.length<=4096){const u=new URL(m.url);if(['https:','http:'].includes(u.protocol)&&!u.username&&!u.password)await vscode.env.openExternal(vscode.Uri.parse(u.href));}break;}case 'copy':if(typeof m.text==='string'&&m.text.length<=250000){await vscode.env.clipboard.writeText(m.text);post('copied',{id:m.id});}break;
     }}catch(e){post('notice',{text:err(e)});if(m.type==='send')post('cancelled');}});
     v.onDidDispose(()=>{view=undefined;});
   }

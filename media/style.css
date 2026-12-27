@@ -11,3 +11,57 @@ main{min-height:0;overflow:auto;flex:1;padding:14px 11px;scrollbar-width:thin;sc
 .message{margin-bottom:16px;min-width:0;overflow-wrap:anywhere}.message-head{display:flex;align-items:center;margin-bottom:5px;gap:7px}.speaker{font-weight:650;font-size:11px;color:var(--muted)}.user{background:var(--input);border:1px solid var(--line);border-radius:9px;padding:9px 10px;margin-left:8px}.user .speaker{color:var(--fg)}.message-body{white-space:pre-wrap;font-size:12px;line-height:1.6;min-width:0}.message-body p{margin:0 0 8px;white-space:pre-wrap}.message-body p:last-child{margin-bottom:0}.message-body h3,.message-body h4,.message-body h5,.message-body h6{font-size:13px;margin:12px 0 5px;line-height:1.4}.message-body ul,.message-body ol{margin:5px 0 10px;padding-left:19px;white-space:normal}.message-body li{margin:3px 0}.message-body :not(pre)>code{background:var(--input);padding:1px 4px;border-radius:3px;font-family:var(--vscode-editor-font-family,monospace);font-size:11px}.code-block{border:1px solid var(--line);border-radius:7px;margin:9px 0;overflow:hidden;background:var(--vscode-editor-background,var(--input))}.code-head{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:3px 7px;font-size:10px;color:var(--muted)}.copy{font-size:10px;padding:3px 5px;color:var(--fg)}.code-block pre{font-family:var(--vscode-editor-font-family,monospace);font-size:11px;line-height:1.55;margin:0;padding:9px;overflow-x:auto;white-space:pre}.code-block code{font:inherit}.notice{border-left:2px solid var(--vscode-editorWarning-foreground,#c58c45);padding:4px 8px;color:var(--muted);margin-bottom:12px}.notice .speaker{font-size:10px}.agent-progress{border:1px solid var(--line);border-radius:8px;padding:7px;margin-bottom:14px;max-height:200px;overflow:auto}.step{display:flex;gap:7px;font-size:11px;align-items:flex-start;padding:4px 0;color:var(--muted);overflow-wrap:anywhere}.step-count{font-variant-numeric:tabular-nums;flex:none;color:var(--link)}
 .composer{border-top:1px solid var(--line);padding:8px 9px;flex:none}.context{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0;margin-bottom:5px}.active-toggle,.check-row{display:flex;align-items:center;gap:5px;min-width:0;font-size:11px;color:var(--muted)}input[type=checkbox]{accent-color:var(--accent);width:13px;height:13px;margin:0;flex:none;cursor:pointer}.active-toggle span:nth-child(2){white-space:nowrap}.active-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;max-width:150px;color:var(--link)}.files{display:flex;max-height:66px;overflow:auto;flex-wrap:wrap;gap:4px;margin-bottom:4px}.files:empty{display:none}.chip{display:flex;gap:4px;align-items:center;background:var(--input);border:1px solid var(--line);border-radius:5px;max-width:100%;min-width:0;padding:1px 4px;font-size:10px}.chip span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chip button{line-height:1;padding:1px 3px}.agent-access{border:1px solid var(--line);border-radius:6px;padding:7px;margin-bottom:7px}.agent-access small{display:block;font-size:10px;line-height:1.45;color:var(--muted);margin-top:4px}
 .input-shell{border:1px solid var(--line);border-radius:9px;background:var(--input);padding:5px}.input-shell:focus-within{border-color:var(--vscode-focusBorder,var(--link))}textarea{width:100%;display:block;background:transparent;border:0;resize:vertical;min-height:64px;max-height:150px;padding:6px;line-height:1.5;font-size:12px;outline:none!important}textarea::placeholder{color:var(--vscode-input-placeholderForeground,var(--muted))}.actions{display:flex;align-items:center;gap:5px;padding:3px 2px 1px;min-width:0}select{max-width:80px;background:var(--vscode-dropdown-background,var(--panel));border:1px solid var(--line);border-radius:5px;padding:4px 5px;font-size:11px;cursor:pointer}.work{margin-left:auto;font-size:10px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.primary,.cancel{padding:6px 9px;border-radius:6px;font-size:11px;white-space:nowrap}.primary{background:var(--accent);color:var(--accentText);font-weight:600}.cancel{background:var(--vscode-button-secondaryBackground,var(--panel));border:1px solid var(--line)}.hint{font-size:10px;color:var(--muted);line-height:1.45;margin:6px 2px 0}.streaming:after{content:"▍";color:var(--link);animation:pulse 1s steps(2,end) infinite}@keyframes pulse{50%{opacity:0}}@media(prefers-reduced-motion:reduce){.streaming:after{animation:none}}@media(max-width:240px){.header{padding:8px 7px}.composer{padding:7px}.brand-text strong{font-size:12px}.active-name{max-width:80px}.welcome h2{font-size:15px}.work{display:none}.primary,.cancel{margin-left:auto}}
+
+/* Readable responses in narrow VS Code sidebars, with native theme colors. */
+main{padding:16px 13px}
+.message{margin-bottom:19px}
+.assistant .message-head{margin-bottom:9px}
+.assistant .speaker{color:var(--fg);font-size:12px}
+.assistant .speaker::before{content:"✦";color:var(--link);font-size:14px;margin-right:6px}
+.assistant .message-body{white-space:normal;font-size:var(--vscode-font-size,13px);line-height:1.65}
+.assistant .message-body p{margin:0 0 12px;white-space:pre-wrap}
+.assistant .message-body p:last-child{margin-bottom:0}
+.assistant .message-body h1,.assistant .message-body h2,.assistant .message-body h3,.assistant .message-body h4,.assistant .message-body h5,.assistant .message-body h6{font-weight:650;line-height:1.45;margin:20px 0 8px;overflow-wrap:anywhere;letter-spacing:-.1px}
+.assistant .message-body h1{font-size:1.35em}.assistant .message-body h2{font-size:1.23em}.assistant .message-body h3{font-size:1.12em}.assistant .message-body h4,.assistant .message-body h5,.assistant .message-body h6{font-size:1em}
+.assistant .message-body>:first-child{margin-top:0}
+.assistant .message-body strong{font-weight:650;color:var(--vscode-editor-foreground,var(--fg))}
+.assistant .message-body ul,.assistant .message-body ol{padding-left:22px;margin:7px 0 13px}
+.assistant .message-body li{padding-left:2px;margin:5px 0;white-space:normal}
+.assistant .message-body li::marker{color:var(--muted)}
+.assistant .message-body li>p{margin-bottom:6px}
+.assistant .message-body li>ul,.assistant .message-body li>ol{margin:4px 0}
+.assistant .message-body a{color:var(--link);text-decoration:underline;overflow-wrap:anywhere}
+.assistant .message-body :not(pre)>code{font-size:.9em;background:var(--vscode-textCodeBlock-background,var(--input));border:1px solid var(--line);padding:1px 4px;border-radius:4px;overflow-wrap:anywhere}
+.assistant .message-body .code-block{margin:12px 0;border-radius:8px;box-shadow:0 1px 3px #0001}
+.assistant .code-head{padding:6px 9px;background:var(--vscode-sideBarSectionHeader-background,var(--input));font-size:11px;line-height:1.35}
+.assistant .code-head .copy{padding:4px 7px;font-size:11px;border:1px solid var(--line);border-radius:5px}
+.assistant .code-block pre{padding:12px 10px;font-size:var(--vscode-editor-font-size,12px);line-height:1.55;tab-size:4;overflow:auto;scrollbar-width:thin;max-width:100%}
+.assistant .code-block pre code{display:block;min-width:max-content;font-size:inherit;padding:0;border:0;background:none;border-radius:0;overflow-wrap:normal}
+.syntax-comment{color:var(--vscode-descriptionForeground,var(--muted));font-style:italic}.syntax-string{color:var(--vscode-symbolIcon-stringForeground,#ce9178)}.syntax-keyword{color:var(--vscode-symbolIcon-keywordForeground,#c586c0)}.syntax-number{color:var(--vscode-symbolIcon-numberForeground,#b5cea8)}.syntax-variable{color:var(--vscode-symbolIcon-variableForeground,#9cdcfe)}.syntax-tag{color:var(--vscode-symbolIcon-classForeground,#4ec9b0)}
+.message-body blockquote{border-left:3px solid var(--link);padding:4px 10px;margin:12px 0;color:var(--muted);background:var(--vscode-textBlockQuote-background,transparent)}
+.message-body blockquote>:last-child{margin-bottom:0}
+.message-body hr{border:0;border-top:1px solid var(--line);margin:17px 0}
+.table-scroll{max-width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:7px;margin:12px 0}
+.message-body table{border-collapse:collapse;width:100%;font-size:.92em;white-space:normal}
+.message-body th,.message-body td{padding:7px 9px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);vertical-align:top;min-width:70px}
+.message-body th{background:var(--input);font-weight:650}
+.message-body tr:last-child td{border-bottom:0}.message-body td:last-child,.message-body th:last-child{border-right:0}
+.align-left{text-align:left}.align-right{text-align:right}.align-center{text-align:center}
+.response-actions{display:flex;gap:6px;justify-content:flex-end;margin-top:9px;border-top:1px solid var(--line);padding-top:6px}
+.response-actions .copy{color:var(--muted);padding:5px 7px;font-size:11px}
+.streaming:after{display:inline-block;vertical-align:middle;font-size:12px;margin-top:3px}
+
+/* Distinct syntax colors even when a VS Code theme does not expose token colors. */
+body{--code-comment:#9aa6b2;--code-string:#f1ab80;--code-keyword:#dd9cf5;--code-number:#b8d9a4;--code-variable:#9ed5ff;--code-tag:#83c7ff;--code-function:#f1dc91;--code-attribute:#92e0cb;--code-operator:#c8cbd4;--code-delimiter:#dba8fc;--code-literal:#b8d9a4}
+body.vscode-light,body.vscode-high-contrast-light{--code-comment:#546779;--code-string:#a13f00;--code-keyword:#7623a2;--code-number:#226d32;--code-variable:#075a8a;--code-tag:#0049a8;--code-function:#805500;--code-attribute:#08715f;--code-operator:#4f5662;--code-delimiter:#7835a9;--code-literal:#226d32}
+.assistant .code-block .syntax-comment{color:var(--code-comment)}
+.assistant .code-block .syntax-string{color:var(--code-string)}
+.assistant .code-block .syntax-keyword{color:var(--code-keyword)}
+.assistant .code-block .syntax-number{color:var(--code-number)}
+.assistant .code-block .syntax-variable{color:var(--code-variable)}
+.assistant .code-block .syntax-tag{color:var(--code-tag)}
+.assistant .code-block .syntax-function{color:var(--code-function)}
+.assistant .code-block .syntax-attribute{color:var(--code-attribute)}
+.assistant .code-block .syntax-operator{color:var(--code-operator)}
+.assistant .code-block .syntax-delimiter{color:var(--code-delimiter);font-weight:600}
+.assistant .code-block .syntax-literal{color:var(--code-literal)}
