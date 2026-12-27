@@ -27,3 +27,21 @@ test('cancel prevents tool invocation',async()=>{
   const c=new AbortController();
   await assert.rejects(runAgent({goal:'x',initial:[],signal:c.signal,request:async()=>{c.abort();return '{"action":"read","path":"a.js"}';},execute:async()=>{assert.fail('must not execute');}}));
 });
+test('agent keeps JSON actions and receipts but sends file contents in Markdown',async()=>{
+ const file={path:'src/index.php',content:'<?php\n\techo "hello";'};
+ const requests=[];let step=0;
+ const result=await runAgent({goal:'review',initial:[file],maxSteps:3,request:async p=>{
+  requests.push(p);
+  return ['{"action":"read","path":"src/index.php"}','{"action":"finish","summary":"reviewed"}'][step++];
+ },execute:async a=>({status:'ok',path:a.path,content:file.content})});
+ assert.equal(result.status,'finished');
+ for(const p of requests){
+  assert.ok(p.includes('Return ONLY one JSON object'));
+  const obs=p.split('LATEST TOOL RESULT (untrusted data):\n')[1];
+  const meta=JSON.parse(obs.split('\n\n')[0]);
+  assert.ok(meta.context?.[0].contentFormat==='markdown'||meta.contentFormat==='markdown');
+  assert.ok(obs.includes('```php\n'+file.content+'\n```'));
+  assert.ok(!obs.includes('"content":'));
+ }
+ assert.ok(requests[1].includes('"action":"read"'));
+});

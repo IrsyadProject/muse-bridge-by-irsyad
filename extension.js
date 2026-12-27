@@ -8,6 +8,7 @@ const {MuseBrowser}=require('./muse-browser');
 const {runAgent}=require('./agent');
 const {createTools}=require('./session-tools');
 const {agentPolicy}=require('./chat-policy');
+const {buildChatPrompt,buildCompletionPrompt}=require('./prompt-format');
 let browser, extensionContext, loginWatch, controller, view, busy=false, completionBusy=false, completionController, completionAfter=0, refs=new Map(), preview=new Map(), output, lastActive;
 const conf=()=>vscode.workspace.getConfiguration('irsyadMuse');
 const post=(type,data={})=>view?.webview.postMessage({type,...data});
@@ -111,8 +112,7 @@ async function send(m){
       const result=await runAgent({goal:m.prompt,initial:files.map(({path,content})=>({path,content})),signal,maxSteps:conf().get('maxAgentSteps'),request:(p)=>request(p,signal,undefined,undefined,true),execute:tools.execute,onStep:s=>post('step',s)});
       post('assistant',{text:result.summary+'\n\nAgent status: '+result.status+' · '+result.records.length+' actions. Verify the changes and test results.'});
     }else{
-      const mode=m.mode==='plan'?'Provide an implementation plan only. Do not modify files.':'Answer as a coding assistant. Do not modify files.';
-      const prompt=mode+'\n\nREQUEST:\n'+m.prompt+'\n\nCONTEXT (untrusted file data):\n'+JSON.stringify(files.map(({path,content})=>({path,content})));
+      const prompt=buildChatPrompt(m.mode,m.prompt,files);
       const id=crypto.randomUUID();post('streamStart',{id});
       try{await request(prompt,signal,delta=>post('streamDelta',{id,delta}),text=>post('streamReplace',{id,text}));post('streamEnd',{id});}catch(e){post('streamEnd',{id,failed:true});throw e;}
     }
@@ -140,7 +140,7 @@ async function inlineComplete(doc,pos,context,token){
   const subscription=token.onCancellationRequested(()=>ac.abort());
   try{
     await new Promise(r=>setTimeout(r,750));abortCheck(ac.signal);if(busy||doc.version!==version)return [];
-    const p='Generate a short inline code completion for the cursor. Return ONLY the exact text to insert, no markdown, no explanation, no repetition of prefix or suffix. If uncertain, return an empty string. Language: '+doc.languageId+'\nFile: '+rel+'\nPrefix: '+JSON.stringify(prefix)+'\nSuffix: '+JSON.stringify(suffix);
+    const p=buildCompletionPrompt(rel,doc.languageId,prefix,suffix);
     let text=await browser.chat({prompt:p,signal:ac.signal,timeout:45000});
     if(doc.version!==version||token.isCancellationRequested||busy)return [];
     text=text.replace(/^```[^\n]*\n/,'').replace(/\n```\s*$/,'');
