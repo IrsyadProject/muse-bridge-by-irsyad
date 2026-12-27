@@ -1,0 +1,123 @@
+{
+  "name": "muse-bridge-by-irsyad",
+  "displayName": "Muse Bridge By Irsyad",
+  "description": "Asisten coding mandiri untuk Muse.ai melalui Chrome atau Edge, dengan streaming chat, agent otonom, perintah terminal berpersetujuan, dan autocomplete. Dikembangkan oleh Irsyad — https://irsyadproject.my.id.",
+  "version": "0.4.1",
+  "publisher": "irsyadproject-my-id",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "categories": [
+    "Other",
+    "Programming Languages"
+  ],
+  "activationEvents": [
+    "onView:irsyadMuse.chat",
+    "onStartupFinished",
+    "onCommand:irsyadMuse.autocomplete"
+  ],
+  "main": "./extension.js",
+  "extensionKind": [
+    "ui"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    },
+    "virtualWorkspaces": {
+      "supported": false
+    }
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "irsyadMuse",
+          "title": "Muse Bridge",
+          "icon": "media/muse.svg"
+        }
+      ]
+    },
+    "views": {
+      "irsyadMuse": [
+        {
+          "type": "webview",
+          "id": "irsyadMuse.chat",
+          "name": "Muse Bridge By Irsyad"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "irsyadMuse.open",
+        "title": "Muse: Open Assistant"
+      },
+      {
+        "command": "irsyadMuse.configure",
+        "title": "Muse: Configure Browser"
+      },
+      {
+        "command": "irsyadMuse.start",
+        "title": "Muse: Login Muse.ai"
+      },
+      {
+        "command": "irsyadMuse.stop",
+        "title": "Muse: Disconnect Browser"
+      },
+      {
+        "command": "irsyadMuse.autocomplete",
+        "title": "Muse: Toggle Inline Autocomplete"
+      }
+    ],
+    "configuration": {
+      "title": "Muse Bridge By Irsyad",
+      "properties": {
+        "irsyadMuse.timeoutSeconds": {
+          "type": "number",
+          "default": 300,
+          "minimum": 30,
+          "maximum": 900,
+          "scope": "application",
+          "description": "Batas waktu tiap permintaan ke Muse.ai, dalam detik."
+        },
+        "irsyadMuse.contextLimit": {
+          "type": "number",
+          "default": 60000,
+          "minimum": 1000,
+          "maximum": 200000,
+          "description": "Batas jumlah karakter konteks kode yang dikirim.",
+          "scope": "application"
+        },
+        "irsyadMuse.maxAgentSteps": {
+          "type": "integer",
+          "default": 12,
+          "minimum": 1,
+          "maximum": 40,
+          "description": "Jumlah maksimum langkah agent per permintaan. Perintah terminal selalu membutuhkan persetujuan.",
+          "scope": "application"
+        },
+        "irsyadMuse.autocompleteEnabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Izinkan pengiriman potongan kode di sekitar kursor ke Muse.ai untuk saran inline. Menggunakan kuota dan riwayat percakapan akun.",
+          "scope": "application"
+        },
+        "irsyadMuse.browserExecutable": {
+          "type": "string",
+          "default": "",
+          "description": "Path absolut opsional ke Chrome atau Edge. Browser Chromium yang terpasang dideteksi otomatis jika dikosongkan.",
+          "scope": "application"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "homepage": "https://irsyadproject.my.id",
+  "author": {
+    "name": "irsyadproject.my.id",
+    "url": "https://irsyadproject.my.id"
+  }
+}

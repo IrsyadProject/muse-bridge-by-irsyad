@@ -1,0 +1,29 @@
+# Dependency dan hasil build
+node_modules/
+dist/
+out/
+coverage/
+*.vsix
+*.zip
+*.log
+# Data privat / profil browser
+.env
+.env.*
+!.env.example
+muse-browser-profile/
+.muse-profile/
+**/muse-browser-profile/
+**/.muse-profile/
+**/user-data-dir/
+**/Cookies
+**/Login Data
+**/Local State
+**/DevToolsActivePort
+*.pem
+*.key
+*.p12
+*.pfx
+# Editor dan OS
+.DS_Store
+Thumbs.db
+.vscode/settings.json
